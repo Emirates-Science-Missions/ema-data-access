@@ -302,7 +302,7 @@ def test_cli_metakernel_download_to(capsys):
 
     assert mock_metakernel.call_args.kwargs["download_to"] == Path("kernels")
     assert mock_metakernel.call_args.kwargs["tm_name"] == "mission.tm"
-    assert "kernels/mission.tm" in capsys.readouterr().out
+    assert str(Path("kernels/mission.tm")) in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("name", ["ema_l1_anc_sc_1234_20240101.csv", "dir"])
