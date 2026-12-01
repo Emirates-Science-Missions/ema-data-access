@@ -87,6 +87,12 @@ digits-only for the rest.
 
 ## Command Line Utility
 
+Date filters such as `--timetag-end` are exact points in time, and a date
+without a time means midnight at the start of that day. For example,
+`--timetag-end 20240131` leaves out files stamped later on January 31st (such
+as `...20240131t120000...`). To include the whole day, pass the next day
+(`--timetag-end 20240201`) or an explicit time (`--timetag-end 2024-01-31T23:59:59`).
+
 ### Query the ancillary table
 
 Query the ancillary table for files matching a set of filters. An API key is
