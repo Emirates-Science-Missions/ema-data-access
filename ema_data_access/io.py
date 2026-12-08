@@ -181,6 +181,7 @@ def query_housekeeping(  # noqa: PLR0913
     timetag_end: str | None = None,
     version: int | None = None,
     md5checksum: str | None = None,
+    testing: bool | None = None,
 ) -> list[dict]:
     """Query the housekeeping table for files matching the given filters.
 
@@ -201,6 +202,10 @@ def query_housekeeping(  # noqa: PLR0913
         File version to match.
     md5checksum : str, optional
         MD5 checksum to match.
+    testing : bool, optional
+        If true, only match files from ground testing (the softsim and
+        flatsat sources); if false, only match files from flight. By
+        default, match both.
 
     Returns
     -------
@@ -216,6 +221,7 @@ def query_housekeeping(  # noqa: PLR0913
             "timetag_end": _normalize_date_param(timetag_end),
             "version": version,
             "md5checksum": md5checksum,
+            "testing": testing,
         },
     )
 
@@ -236,6 +242,7 @@ def query_science(  # noqa: PLR0913
     major_version: int | None = None,
     minor_version: int | None = None,
     md5checksum: str | None = None,
+    testing: bool | None = None,
 ) -> list[dict]:
     """Query the science table for files matching the given filters.
 
@@ -277,6 +284,10 @@ def query_science(  # noqa: PLR0913
         Minor version to match.
     md5checksum : str, optional
         MD5 checksum to match.
+    testing : bool, optional
+        If true, only match files from ground testing (the softsim and
+        flatsat sources); if false, only match files from flight,
+        which includes every L1a+ file. By default, match both.
 
     Returns
     -------
@@ -300,6 +311,7 @@ def query_science(  # noqa: PLR0913
             "major_version": major_version,
             "minor_version": minor_version,
             "md5checksum": md5checksum,
+            "testing": testing,
         },
     )
 
