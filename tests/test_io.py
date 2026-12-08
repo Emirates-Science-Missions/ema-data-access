@@ -293,6 +293,95 @@ def test_query_science_bad_params(mock_send_request):
     [
         # All parameters should send full query
         {
+            "file_name": "ema_cal_mista_dark-frame_20240101_v01-00.fits",
+            "payload": "mista",
+            "descriptor": "dark-frame",
+            "timetag_start": "2024-01-01",
+            "timetag_end": "2024-01-02",
+            "file_extension": "fits",
+            "major_version": 1,
+            "minor_version": 0,
+            "md5checksum": "abc123",
+            "limit": 50,
+        },
+        # Make sure not all query params are sent if they are missing
+        {"payload": "reptile-3"},
+        # No parameters at all
+        {},
+    ],
+)
+def test_query_calibration(mock_send_request, query_params: dict):
+    """Test a basic call to the calibration Query API.
+
+    Parameters
+    ----------
+    mock_send_request : unittest.mock.MagicMock
+        Mock object for requests.Session
+    query_params : dict
+        Dictionary of key/value pairs that set the query parameters
+    """
+    mock_response = MagicMock()
+    mock_response.json.return_value = []
+    mock_send_request.return_value = mock_response
+
+    response = ema_data_access.query_calibration(**query_params)
+    # No data found, and JSON decoding works as expected
+    assert response == list()
+
+    # Should have only been one call to send
+    mock_send_request.assert_called_once()
+    # Assert that the correct URL and query parameters were used
+    sent_request = mock_send_request.call_args[0][0]
+    called_url = urlparse(sent_request.url)
+    assert f"{called_url.scheme}://{called_url.netloc}{called_url.path}" == (
+        "https://api.test.com/query_calibration"
+    )
+    called_params = parse_qs(called_url.query)
+    expected_params = {k: [str(v)] for k, v in query_params.items()}
+    assert called_params == expected_params
+
+
+def test_query_calibration_compact_dates_sent_dashed(mock_send_request):
+    """Test that compact YYYYMMDD timetags are sent to the API dashed.
+
+    Parameters
+    ----------
+    mock_send_request : unittest.mock.MagicMock
+        Mock object for requests.Session
+    """
+    mock_response = MagicMock()
+    mock_response.json.return_value = []
+    mock_send_request.return_value = mock_response
+
+    ema_data_access.query_calibration(timetag_start="20240101", timetag_end="20240131")
+
+    sent_request = mock_send_request.call_args[0][0]
+    called_params = parse_qs(urlparse(sent_request.url).query)
+    assert called_params == {
+        "timetag_start": ["2024-01-01"],
+        "timetag_end": ["2024-01-31"],
+    }
+
+
+def test_query_calibration_bad_params(mock_send_request):
+    """Test a call to query_calibration with an invalid parameter.
+
+    Parameters
+    ----------
+    mock_send_request : unittest.mock.MagicMock
+        Mock object for ``requests.session``
+    """
+    with pytest.raises(TypeError, match="got an unexpected"):
+        ema_data_access.query_calibration(bad_param="test")
+    # Should not have made any calls to send
+    assert mock_send_request.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "query_params",
+    [
+        # All parameters should send full query
+        {
             "file_name": "ema_mission_events_20240101_20240110.xml",
             "start_date": "2024-01-01",
             "end_date": "2024-01-10",
