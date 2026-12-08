@@ -75,7 +75,7 @@ API_KEY : Static API key used to authenticate as a 'team' member. Required
     ema-pdc repo. Set through the EMA_API_KEY environment variable. Not
     needed to query the 'manifest' table, which is public.
 DATA_DIR : This is where the file data is stored and organized by table
-    (e.g. DATA_DIR/ancillary/<file>, DATA_DIR/spice/spk/<file>) - see
+    (e.g. DATA_DIR/ancillary/sc/<file>, DATA_DIR/spice/spk/<file>) - see
     EmaFilePath.construct_path(). Set through the EMA_DATA_DIR environment
     variable; defaults to a 'data/' folder in the current working
     directory. `download()` itself ignores this and takes an explicit
