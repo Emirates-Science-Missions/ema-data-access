@@ -398,6 +398,8 @@ results = ema_data_access.query_housekeeping(payload="mista")
 
 results = ema_data_access.query_science(payload="embirs", data_level="l1a")
 
+results = ema_data_access.query_calibration(payload="mista", descriptor="dark-frame")
+
 results = ema_data_access.query_mission_events(
     start_date="20240101", end_date="20240110"
 )

@@ -104,6 +104,7 @@ def test_cli_query_science(capsys):
 
 def test_cli_query_calibration(capsys):
     """Test that 'query-calibration' calls query_calibration()."""
+    cal_file = "ema_cal_mista_dark-frame_20240101_v01-00.fits"
     with patch.object(
         sys,
         "argv",
@@ -114,14 +115,14 @@ def test_cli_query_calibration(capsys):
             "mista",
             "--descriptor",
             "dark-frame",
+            "--limit",
+            "10",
         ],
     ):
         with patch.object(
             ema_data_access,
             "query_calibration",
-            return_value=[
-                {"file_name": "ema_cal_mista_dark-frame_20240101_v01-00.fits"}
-            ],
+            return_value=[{"file_name": cal_file}],
         ) as mock_query:
             main()
 
@@ -135,9 +136,18 @@ def test_cli_query_calibration(capsys):
         major_version=None,
         minor_version=None,
         md5checksum=None,
-        limit=None,
+        limit=10,
     )
-    assert "ema_cal_mista_dark-frame_20240101_v01-00.fits" in capsys.readouterr().out
+    assert cal_file in capsys.readouterr().out
+
+
+def test_cli_query_calibration_rejects_l0_payload(monkeypatch):
+    """Test that 'query-calibration' rejects payloads it never stores."""
+    monkeypatch.setattr(
+        "sys.argv", ["ema-data-access", "query-calibration", "--payload", "rept"]
+    )
+    with pytest.raises(SystemExit, match="2"):
+        main()
 
 
 def test_cli_query_mission_events(capsys):
