@@ -65,8 +65,25 @@ def test_cli_query_housekeeping(capsys):
         timetag_end=None,
         version=None,
         md5checksum=None,
+        testing=None,
     )
     assert "ema_l0_hsk_mista_flight_20240101.pkts" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("flag", "expected"), [("--testing", True), ("--no-testing", False)]
+)
+@pytest.mark.parametrize("command", ["query-housekeeping", "query-science"])
+def test_cli_query_testing_flag(command: str, flag: str, expected: bool):
+    """Test that --testing/--no-testing are forwarded as True/False."""
+    function_name = command.replace("-", "_")
+    with patch.object(sys, "argv", ["ema-data-access", command, flag]):
+        with patch.object(
+            ema_data_access, function_name, return_value=[]
+        ) as mock_query:
+            main()
+
+    assert mock_query.call_args.kwargs["testing"] is expected
 
 
 def test_cli_query_science(capsys):
@@ -98,6 +115,7 @@ def test_cli_query_science(capsys):
         major_version=None,
         minor_version=None,
         md5checksum=None,
+        testing=None,
     )
     assert "ema_rpt_l1a_20240101t000000_flux_p_v01.cdf" in capsys.readouterr().out
 

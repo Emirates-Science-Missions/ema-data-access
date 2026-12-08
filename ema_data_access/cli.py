@@ -12,6 +12,7 @@ Use
     ema-data-access --help
     ema-data-access query-ancillary --apid 123 --file-extension csv
     ema-data-access query-housekeeping --payload mista
+    ema-data-access query-housekeeping --payload mista --testing
     ema-data-access query-science --payload embirs --data-level l1a
     ema-data-access query-calibration --payload mista --descriptor dark-frame
     ema-data-access query-mission-events --start-date 20240101 --end-date 20240110
@@ -107,6 +108,7 @@ def _query_housekeeping_parser(args: argparse.Namespace) -> None:
         timetag_end=args.timetag_end,
         version=args.version,
         md5checksum=args.md5checksum,
+        testing=args.testing,
     )
     print(json.dumps(results, indent=2))
 
@@ -140,6 +142,12 @@ def add_query_housekeeping_args(subparser: ArgumentParser) -> None:
     )
     subparser.add_argument("--version", type=int, help="File version to match.")
     subparser.add_argument("--md5checksum", type=str, help="MD5 checksum to match.")
+    subparser.add_argument(
+        "--testing",
+        action=argparse.BooleanOptionalAction,
+        help="Only match ground-testing files (softsim/flatsat), or flight "
+        "files with --no-testing. Defaults to both.",
+    )
     subparser.set_defaults(func=_query_housekeeping_parser)
 
 
@@ -166,6 +174,7 @@ def _query_science_parser(args: argparse.Namespace) -> None:
         major_version=args.major_version,
         minor_version=args.minor_version,
         md5checksum=args.md5checksum,
+        testing=args.testing,
     )
     print(json.dumps(results, indent=2))
 
@@ -243,6 +252,12 @@ def add_query_science_args(subparser: ArgumentParser) -> None:
     subparser.add_argument("--major-version", type=int, help="Major version to match.")
     subparser.add_argument("--minor-version", type=int, help="Minor version to match.")
     subparser.add_argument("--md5checksum", type=str, help="MD5 checksum to match.")
+    subparser.add_argument(
+        "--testing",
+        action=argparse.BooleanOptionalAction,
+        help="Only match ground-testing files (softsim/flatsat), or flight "
+        "files with --no-testing. Defaults to both.",
+    )
     subparser.set_defaults(func=_query_science_parser)
 
 

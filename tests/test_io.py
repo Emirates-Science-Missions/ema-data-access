@@ -274,6 +274,36 @@ def test_query_science(mock_send_request, query_params: dict):
     assert called_params == expected_params
 
 
+@pytest.mark.parametrize(("testing", "expected"), [(True, "True"), (False, "False")])
+@pytest.mark.parametrize("function_name", ["query_housekeeping", "query_science"])
+def test_query_testing_filter(
+    mock_send_request, function_name: str, testing: bool, expected: str
+):
+    """Test that the testing filter is sent to the API.
+
+    Parameters
+    ----------
+    mock_send_request : unittest.mock.MagicMock
+        Mock object for requests.Session
+    function_name : str
+        Name of the query function to call.
+    testing : bool
+        Value of the testing filter.
+    expected : str
+        Query string value the API should receive.
+    """
+    mock_response = MagicMock()
+    mock_response.json.return_value = []
+    mock_send_request.return_value = mock_response
+
+    getattr(ema_data_access, function_name)(testing=testing)
+
+    sent_request = mock_send_request.call_args[0][0]
+    called_url = urlparse(sent_request.url)
+    assert called_url.path == f"/{function_name}"
+    assert parse_qs(called_url.query) == {"testing": [expected]}
+
+
 def test_query_science_bad_params(mock_send_request):
     """Test a call to query_science with an invalid parameter.
 

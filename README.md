@@ -120,6 +120,11 @@ is optional. Without one, only `released` files are returned.
 $ EMA_API_KEY=<your-api-key> ema-data-access --url <url> query-housekeeping --payload mista
 ```
 
+Pass `--testing` to return only files from ground testing (the `softsim` and
+`flatsat` sources), or `--no-testing` to return only flight files. Without
+either flag, both are returned. `query-science` takes the same flags. L1a+
+science files have no source and always count as flight files.
+
 Other available filters: `--file-name`, `--timetag-start`, `--timetag-end`,
 `--version`, `--md5checksum`. Results are returned as JSON.
 
@@ -365,6 +370,9 @@ ema_data_access.config["API_KEY"] = "<your-api-key>"
 results = ema_data_access.query_ancillary(apid=1234, file_extension="csv")
 
 results = ema_data_access.query_housekeeping(payload="mista")
+
+# Only ground-testing (softsim/flatsat) files; testing=False for flight only.
+results = ema_data_access.query_housekeeping(payload="mista", testing=True)
 
 results = ema_data_access.query_science(payload="embirs", data_level="l1a")
 
