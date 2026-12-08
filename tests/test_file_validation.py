@@ -32,7 +32,7 @@ def test_ancillary_file_path():
         "file_extension": "csv",
     }
     assert parsed.construct_path() == ema_data_access.config["DATA_DIR"] / (
-        "ancillary/ema_l1_anc_sc_123_20240115.csv"
+        "ancillary/sc/ema_l1_anc_sc_123_20240115.csv"
     )
 
 
@@ -554,7 +554,7 @@ def test_mission_events_file_path():
     assert parsed.start_date == datetime(2024, 1, 1, tzinfo=UTC)
     assert parsed.end_date == datetime(2024, 1, 31, tzinfo=UTC)
     assert parsed.construct_path() == ema_data_access.config["DATA_DIR"] / (
-        "mission_events/ema_mission_events_20240101_20240131.xml"
+        "events/2024/01/ema_mission_events_20240101_20240131.xml"
     )
 
 

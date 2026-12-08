@@ -118,7 +118,7 @@ class EmaFilePath(ABC):
         -------
         Path
             `ema_data_access.config["DATA_DIR"]` joined with this file's
-            relative key (e.g. `DATA_DIR/ancillary/<filename>`).
+            relative key (e.g. `DATA_DIR/ancillary/sc/<filename>`).
         """
         raise NotImplementedError
 
@@ -153,7 +153,9 @@ class AncillaryFilePath(EmaFilePath):
 
     def construct_path(self) -> Path:
         """See base class."""
-        return ema_data_access.config["DATA_DIR"] / f"ancillary/{self.filename}"
+        # Currently all ancillary files are spacecraft ancillary (the fixed _sc_
+        # token in the naming convention).
+        return ema_data_access.config["DATA_DIR"] / f"ancillary/sc/{self.filename}"
 
 
 @dataclass
@@ -434,7 +436,10 @@ class MissionEventsFilePath(EmaFilePath):
 
     def construct_path(self) -> Path:
         """See base class."""
-        return ema_data_access.config["DATA_DIR"] / f"mission_events/{self.filename}"
+        return (
+            ema_data_access.config["DATA_DIR"]
+            / f"events/{self.start_date:%Y/%m}/{self.filename}"
+        )
 
 
 class SPICEFilePath(EmaFilePath):

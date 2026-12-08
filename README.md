@@ -120,6 +120,11 @@ is optional. Without one, only `released` files are returned.
 $ EMA_API_KEY=<your-api-key> ema-data-access --url <url> query-housekeeping --payload mista
 ```
 
+Pass `--testing` to return only files from ground testing (the `softsim` and
+`flatsat` sources), or `--no-testing` to return only flight files. Without
+either flag, both are returned. `query-science` takes the same flags. L1a+
+science files have no source and always count as flight files.
+
 Other available filters: `--file-name`, `--timetag-start`, `--timetag-end`,
 `--version`, `--md5checksum`. Results are returned as JSON.
 
@@ -146,6 +151,26 @@ Under the hood, this is equivalent to:
 
 ```bash
 $ curl -H "x-api-key: $EMA_API_KEY" "<url>/query_science?payload=embirs&data_level=l1a"
+```
+
+### Query the calibration table
+
+Query the calibration table for scientist-supplied calibration and reference
+files matching a set of filters. An API key is optional. Without one, only
+`released` files are returned.
+
+```bash
+$ EMA_API_KEY=<your-api-key> ema-data-access --url <url> query-calibration --payload mista --descriptor dark-frame
+```
+
+Other available filters: `--file-name`, `--timetag-start`, `--timetag-end`
+(the date the file applies from), `--file-extension`, `--major-version`,
+`--minor-version`, `--md5checksum`, `--limit`. Results are returned as JSON.
+
+Under the hood, this is equivalent to:
+
+```bash
+$ curl -H "x-api-key: $EMA_API_KEY" "<url>/query_calibration?payload=mista&descriptor=dark-frame"
 ```
 
 ### Query the mission events table
@@ -346,7 +371,12 @@ results = ema_data_access.query_ancillary(apid=1234, file_extension="csv")
 
 results = ema_data_access.query_housekeeping(payload="mista")
 
+# Only ground-testing (softsim/flatsat) files; testing=False for flight only.
+results = ema_data_access.query_housekeeping(payload="mista", testing=True)
+
 results = ema_data_access.query_science(payload="embirs", data_level="l1a")
+
+results = ema_data_access.query_calibration(payload="mista", descriptor="dark-frame")
 
 results = ema_data_access.query_mission_events(
     start_date="20240101", end_date="20240110"

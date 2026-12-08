@@ -175,6 +175,7 @@ def query_housekeeping(  # noqa: PLR0913
     timetag_end: str | None = None,
     version: int | None = None,
     md5checksum: str | None = None,
+    testing: bool | None = None,
 ) -> list[dict]:
     """Query the housekeeping table for files matching the given filters.
 
@@ -195,6 +196,10 @@ def query_housekeeping(  # noqa: PLR0913
         File version to match.
     md5checksum : str, optional
         MD5 checksum to match.
+    testing : bool, optional
+        If true, only match files from ground testing (the softsim and
+        flatsat sources); if false, only match files from flight. By
+        default, match both.
 
     Returns
     -------
@@ -210,6 +215,7 @@ def query_housekeeping(  # noqa: PLR0913
             "timetag_end": _normalize_date_param(timetag_end),
             "version": version,
             "md5checksum": md5checksum,
+            "testing": testing,
         },
     )
 
@@ -230,6 +236,7 @@ def query_science(  # noqa: PLR0913
     major_version: int | None = None,
     minor_version: int | None = None,
     md5checksum: str | None = None,
+    testing: bool | None = None,
 ) -> list[dict]:
     """Query the science table for files matching the given filters.
 
@@ -271,6 +278,10 @@ def query_science(  # noqa: PLR0913
         Minor version to match.
     md5checksum : str, optional
         MD5 checksum to match.
+    testing : bool, optional
+        If true, only match files from ground testing (the softsim and
+        flatsat sources); if false, only match files from flight,
+        which includes every L1a+ file. By default, match both.
 
     Returns
     -------
@@ -294,6 +305,73 @@ def query_science(  # noqa: PLR0913
             "major_version": major_version,
             "minor_version": minor_version,
             "md5checksum": md5checksum,
+            "testing": testing,
+        },
+    )
+
+
+def query_calibration(  # noqa: PLR0913
+    *,
+    file_name: str | None = None,
+    payload: str | None = None,
+    descriptor: str | None = None,
+    timetag_start: str | None = None,
+    timetag_end: str | None = None,
+    file_extension: str | None = None,
+    major_version: int | None = None,
+    minor_version: int | None = None,
+    md5checksum: str | None = None,
+    limit: int | None = None,
+) -> list[dict]:
+    """Query the calibration table for files matching the given filters.
+
+    Parameters
+    ----------
+    file_name : str, optional
+        Exact file name to match.
+    payload : str, optional
+        Payload to match, one of "mista", "embirs", "emacs", "pnac",
+        "cnac", "irc", "reptile-3", "mac", "prb".
+    descriptor : str, optional
+        Descriptor to match, e.g. "dark-frame".
+    timetag_start : str, optional
+        Only include files whose timetag (the date the file applies from)
+        is on or after this, in YYYYMMDD or YYYY-MM-DD format.
+    timetag_end : str, optional
+        Only include files whose timetag is on or before this, in YYYYMMDD
+        or YYYY-MM-DD format.
+    file_extension : str, optional
+        File extension to match, one of "csv", "fits", "cdf", "txt",
+        "ascii", "json".
+    major_version : int, optional
+        Major version to match.
+    minor_version : int, optional
+        Minor version to match.
+    md5checksum : str, optional
+        MD5 checksum to match.
+    limit : int, optional
+        Max number of rows to return. Defaults to 100 server-side, and is
+        a hard cap, not just a suggestion. Narrow `timetag_start`/
+        `timetag_end` to page through results larger than `limit`.
+
+    Returns
+    -------
+    list
+        List of rows matching the query, as dicts.
+    """
+    return _query(
+        "query_calibration",
+        {
+            "file_name": file_name,
+            "payload": payload,
+            "descriptor": descriptor,
+            "timetag_start": _normalize_date_param(timetag_start),
+            "timetag_end": _normalize_date_param(timetag_end),
+            "file_extension": file_extension,
+            "major_version": major_version,
+            "minor_version": minor_version,
+            "md5checksum": md5checksum,
+            "limit": limit,
         },
     )
 

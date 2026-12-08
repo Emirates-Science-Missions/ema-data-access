@@ -12,7 +12,9 @@ Use
     ema-data-access --help
     ema-data-access query-ancillary --apid 123 --file-extension csv
     ema-data-access query-housekeeping --payload mista
+    ema-data-access query-housekeeping --payload mista --testing
     ema-data-access query-science --payload embirs --data-level l1a
+    ema-data-access query-calibration --payload mista --descriptor dark-frame
     ema-data-access query-mission-events --start-date 20240101 --end-date 20240110
     ema-data-access query-manifest --payload embirs
     ema-data-access query-spice --file-root naif
@@ -106,6 +108,7 @@ def _query_housekeeping_parser(args: argparse.Namespace) -> None:
         timetag_end=args.timetag_end,
         version=args.version,
         md5checksum=args.md5checksum,
+        testing=args.testing,
     )
     print(json.dumps(results, indent=2))
 
@@ -139,6 +142,12 @@ def add_query_housekeeping_args(subparser: ArgumentParser) -> None:
     )
     subparser.add_argument("--version", type=int, help="File version to match.")
     subparser.add_argument("--md5checksum", type=str, help="MD5 checksum to match.")
+    subparser.add_argument(
+        "--testing",
+        action=argparse.BooleanOptionalAction,
+        help="Only match ground-testing files (softsim/flatsat), or flight "
+        "files with --no-testing. Defaults to both.",
+    )
     subparser.set_defaults(func=_query_housekeeping_parser)
 
 
@@ -165,6 +174,7 @@ def _query_science_parser(args: argparse.Namespace) -> None:
         major_version=args.major_version,
         minor_version=args.minor_version,
         md5checksum=args.md5checksum,
+        testing=args.testing,
     )
     print(json.dumps(results, indent=2))
 
@@ -242,7 +252,93 @@ def add_query_science_args(subparser: ArgumentParser) -> None:
     subparser.add_argument("--major-version", type=int, help="Major version to match.")
     subparser.add_argument("--minor-version", type=int, help="Minor version to match.")
     subparser.add_argument("--md5checksum", type=str, help="MD5 checksum to match.")
+    subparser.add_argument(
+        "--testing",
+        action=argparse.BooleanOptionalAction,
+        help="Only match ground-testing files (softsim/flatsat), or flight "
+        "files with --no-testing. Defaults to both.",
+    )
     subparser.set_defaults(func=_query_science_parser)
+
+
+def _query_calibration_parser(args: argparse.Namespace) -> None:
+    """Query the EMA PDC calibration table for files matching the filters.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        An object containing the parsed arguments and their values.
+    """
+    results = ema_data_access.query_calibration(
+        file_name=args.file_name,
+        payload=args.payload,
+        descriptor=args.descriptor,
+        timetag_start=args.timetag_start,
+        timetag_end=args.timetag_end,
+        file_extension=args.file_extension,
+        major_version=args.major_version,
+        minor_version=args.minor_version,
+        md5checksum=args.md5checksum,
+        limit=args.limit,
+    )
+    print(json.dumps(results, indent=2))
+
+
+def add_query_calibration_args(subparser: ArgumentParser) -> None:
+    """Add query-calibration arguments to a subparser.
+
+    Parameters
+    ----------
+    subparser : argparse.ArgumentParser
+        A subparser to add the query-calibration arguments to.
+    """
+    subparser.add_argument("--file-name", type=str, help="Exact file name to match.")
+    subparser.add_argument(
+        "--payload",
+        type=str,
+        choices=[
+            "mista",
+            "embirs",
+            "emacs",
+            "pnac",
+            "cnac",
+            "irc",
+            "reptile-3",
+            "mac",
+            "prb",
+        ],
+        help="Payload to match.",
+    )
+    subparser.add_argument(
+        "--descriptor", type=str, help="Descriptor to match, e.g. 'dark-frame'."
+    )
+    subparser.add_argument(
+        "--timetag-start",
+        type=str,
+        help="Only include files that apply from on or after this, in "
+        "YYYYMMDD or YYYY-MM-DD format.",
+    )
+    subparser.add_argument(
+        "--timetag-end",
+        type=str,
+        help="Only include files that apply from on or before this, in "
+        "YYYYMMDD or YYYY-MM-DD format.",
+    )
+    subparser.add_argument(
+        "--file-extension",
+        type=str,
+        choices=["csv", "fits", "cdf", "txt", "ascii", "json"],
+        help="File extension to match.",
+    )
+    subparser.add_argument("--major-version", type=int, help="Major version to match.")
+    subparser.add_argument("--minor-version", type=int, help="Minor version to match.")
+    subparser.add_argument("--md5checksum", type=str, help="MD5 checksum to match.")
+    subparser.add_argument(
+        "--limit",
+        type=int,
+        help="Max number of rows to return. Defaults to 100 server-side.",
+    )
+    subparser.set_defaults(func=_query_calibration_parser)
 
 
 def _query_mission_events_parser(args: argparse.Namespace) -> None:
@@ -593,6 +689,9 @@ def main():
 
     query_science_parser = subparsers.add_parser("query-science")
     add_query_science_args(query_science_parser)
+
+    query_calibration_parser = subparsers.add_parser("query-calibration")
+    add_query_calibration_args(query_calibration_parser)
 
     query_mission_events_parser = subparsers.add_parser("query-mission-events")
     add_query_mission_events_args(query_mission_events_parser)
