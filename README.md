@@ -87,6 +87,12 @@ digits-only for the rest.
 
 ## Command Line Utility
 
+Date filters such as `--timetag-end` are exact points in time, and a date
+without a time means midnight at the start of that day. For example,
+`--timetag-end 20240131` leaves out files stamped later on January 31st (such
+as `...20240131t120000...`). To include the whole day, pass the next day
+(`--timetag-end 20240201`) or an explicit time (`--timetag-end 2024-01-31T23:59:59`).
+
 ### Query the ancillary table
 
 Query the ancillary table for files matching a set of filters. An API key is
@@ -146,6 +152,27 @@ Under the hood, this is equivalent to:
 
 ```bash
 $ curl -H "x-api-key: $EMA_API_KEY" "<url>/query_science?payload=embirs&data_level=l1a"
+```
+
+### Query the calibration table
+
+Query the calibration table for scientist-supplied calibration/reference
+files matching a set of filters. An API key is optional. Without one, only
+`released` files are returned.
+
+```bash
+$ EMA_API_KEY=<your-api-key> ema-data-access --url <url> query-calibration --payload mista --descriptor dark-frame
+```
+
+Other available filters: `--file-name`, `--timetag-start`, `--timetag-end`,
+`--file-extension`, `--major-version`, `--minor-version`, `--md5checksum`,
+`--limit`. The timetag is the date the calibration applies from. Results are
+returned as JSON.
+
+Under the hood, this is equivalent to:
+
+```bash
+$ curl -H "x-api-key: $EMA_API_KEY" "<url>/query_calibration?payload=mista&descriptor=dark-frame"
 ```
 
 ### Query the mission events table

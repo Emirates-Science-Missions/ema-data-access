@@ -102,6 +102,44 @@ def test_cli_query_science(capsys):
     assert "ema_rpt_l1a_20240101t000000_flux_p_v01.cdf" in capsys.readouterr().out
 
 
+def test_cli_query_calibration(capsys):
+    """Test that 'query-calibration' calls query_calibration()."""
+    with patch.object(
+        sys,
+        "argv",
+        [
+            "ema-data-access",
+            "query-calibration",
+            "--payload",
+            "mista",
+            "--descriptor",
+            "dark-frame",
+        ],
+    ):
+        with patch.object(
+            ema_data_access,
+            "query_calibration",
+            return_value=[
+                {"file_name": "ema_cal_mista_dark-frame_20240101_v01-00.fits"}
+            ],
+        ) as mock_query:
+            main()
+
+    mock_query.assert_called_once_with(
+        file_name=None,
+        payload="mista",
+        descriptor="dark-frame",
+        timetag_start=None,
+        timetag_end=None,
+        file_extension=None,
+        major_version=None,
+        minor_version=None,
+        md5checksum=None,
+        limit=None,
+    )
+    assert "ema_cal_mista_dark-frame_20240101_v01-00.fits" in capsys.readouterr().out
+
+
 def test_cli_query_mission_events(capsys):
     """Test that 'query-mission-events' calls query_mission_events()."""
     with patch.object(
