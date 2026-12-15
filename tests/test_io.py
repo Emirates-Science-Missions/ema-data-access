@@ -1067,7 +1067,54 @@ def test_download_failure_removes_partial_file(mock_send_request, tmp_path):
         ema_data_access.download(["de440.bsp"], destination=tmp_path)
 
     assert mock_send_request.call_args_list[1].kwargs == {"stream": True}
-    assert not (tmp_path / "de440.bsp").exists()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_failure_keeps_existing_file(mock_send_request, tmp_path):
+    """Test a failed re-download leaves the existing file untouched.
+
+    Parameters
+    ----------
+    mock_send_request : unittest.mock.MagicMock
+        Mock object for ``requests.Session``
+    tmp_path : pathlib.Path
+        Pytest fixture giving a per-test temporary directory.
+    """
+    existing = tmp_path / "de440.bsp"
+    existing.write_bytes(b"complete kernel")
+
+    mock_presign_response = MagicMock()
+    mock_presign_response.json.return_value = {
+        "results": [
+            {
+                "filename": "de440.bsp",
+                "status_code": 200,
+                "download_url": "https://s3.example.com/de440.bsp",
+            }
+        ]
+    }
+
+    def _dropped_connection():
+        """Yield one chunk, then fail like a dropped connection.
+
+        Yields
+        ------
+        bytes
+            The first chunk of the file.
+        """
+        yield b"first chunk"
+        raise requests.exceptions.ChunkedEncodingError("Connection broken")
+
+    mock_send_request.side_effect = [
+        mock_presign_response,
+        MagicMock(iter_content=MagicMock(return_value=_dropped_connection())),
+    ]
+
+    with pytest.raises(EmaDataAccessError, match="Connection broken"):
+        ema_data_access.download(["de440.bsp"], destination=tmp_path)
+
+    assert existing.read_bytes() == b"complete kernel"
+    assert list(tmp_path.iterdir()) == [existing]
 
 
 def test_download_zip(mock_send_request, tmp_path, monkeypatch):
@@ -1084,7 +1131,9 @@ def test_download_zip(mock_send_request, tmp_path, monkeypatch):
     """
     monkeypatch.setitem(ema_data_access.config, "API_KEY", "test-api-key")
     file_names = ["naif0012.tls", "de440.bsp"]
-    mock_send_request.return_value = MagicMock(content=b"PKzip")
+    mock_send_request.return_value = MagicMock(
+        iter_content=MagicMock(return_value=[b"PK", b"zip"])
+    )
 
     result = ema_data_access.download(
         file_names, destination=tmp_path, zip_name="kernels.zip"
@@ -1092,8 +1141,10 @@ def test_download_zip(mock_send_request, tmp_path, monkeypatch):
 
     assert result == [tmp_path / "kernels.zip"]
     assert result[0].read_bytes() == b"PKzip"
+    assert list(tmp_path.iterdir()) == [tmp_path / "kernels.zip"]
 
     mock_send_request.assert_called_once()
+    assert mock_send_request.call_args.kwargs == {"stream": True}
     request = mock_send_request.call_args.args[0]
     assert request.method == "POST"
     assert request.url == "https://api.test.com/download?archive=True"

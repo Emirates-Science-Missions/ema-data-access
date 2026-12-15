@@ -2,6 +2,8 @@
 
 import contextlib
 import logging
+import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 
@@ -720,8 +722,8 @@ def download(
             json={"filenames": file_names},
         ).prepare()
         path = destination / zip_name
-        with _make_request(request) as response:
-            path.write_bytes(response.content)
+        with _make_request(request, stream=True) as response:
+            _stream_to_file(response, path)
         return [path]
 
     request = requests.Request(
@@ -768,18 +770,37 @@ def _download_results(results: list[dict], destination: Path) -> list[Path]:
             get_request, authenticate=False, stream=True
         ) as file_response:
             path = destination / result["filename"]
-            try:
-                with open(path, "wb") as f:
-                    for chunk in file_response.iter_content(chunk_size=1024 * 1024):
-                        f.write(chunk)
-            except requests.exceptions.RequestException:
-                path.unlink(missing_ok=True)
-                raise
+            _stream_to_file(file_response, path)
         paths.append(path)
 
     if missing:
         raise EmaDataAccessError("Files not downloaded: " + "; ".join(missing))
     return paths
+
+
+def _stream_to_file(response: requests.Response, path: Path) -> None:
+    """Write a streamed response body to a file, all or nothing.
+
+    The body goes to a temporary file in the same directory, which replaces
+    `path` only once the transfer is complete. If the transfer fails, the
+    temporary file is removed and any existing file at `path` is untouched.
+
+    Parameters
+    ----------
+    response : requests.Response
+        A response requested with ``stream=True``.
+    path : pathlib.Path
+        Where to save the body.
+    """
+    tmp_path = path.with_name(f".{path.name}.{secrets.token_hex(4)}.part")
+    try:
+        with open(tmp_path, "xb") as f:
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
+                f.write(chunk)
+        os.replace(tmp_path, path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def upload(path: Path | str) -> None:
